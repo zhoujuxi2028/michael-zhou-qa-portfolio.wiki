@@ -1,0 +1,60 @@
+# Architecture
+
+## Portfolio Structure
+
+```
+michael-zhou-qa-portfolio/
+├── iwsva-cypress-e2e/              # Enterprise E2E (Cypress)
+├── k8s-auto-testing-platform/      # K8S + Chaos Engineering (Python)
+├── security-testing-demo/          # OWASP Security Testing (Python)
+├── cicd-demo/                      # CI/CD Pipeline (GitHub Actions)
+├── api-testing-demo/               # API Testing (Postman/Newman)
+├── playwright-demo/                # Cross-browser E2E (Playwright)
+├── selenium-demo/                  # Browser Automation (Selenium)
+├── sid-iam-testing-platform/       # IAM + Data + AI Agent (Python)
+├── microservice-testing-platform/  # Microservice Testing (Node.js)
+└── .github/workflows/              # 10 CI/CD workflows
+```
+
+## Test Layering Strategy
+
+```
+         ┌─────────────────────┐
+         │     E2E Tests       │  Cypress, Playwright, Selenium
+         ├─────────────────────┤
+         │  Integration Tests  │  Supertest, Pytest (cross-service)
+         ├─────────────────────┤
+         │   Contract Tests    │  JSON Schema (ajv), Pact-style
+         ├─────────────────────┤
+         │    Unit Tests       │  Jest, Pytest
+         └─────────────────────┘
+         ┌─────────────────────┐
+         │  Security Tests     │  OWASP ZAP, SQLMap, Nessus
+         ├─────────────────────┤
+         │  Performance Tests  │  k6, Locust
+         ├─────────────────────┤
+         │  Chaos Tests        │  Chaos Mesh (pod kill, network)
+         └─────────────────────┘
+```
+
+## Project Architecture Patterns
+
+| Project | Pattern | Key Design Decision |
+|---------|---------|---------------------|
+| iwsva-cypress-e2e | 4-Layer (Tests → Workflows → Pages → Data) | CSRF token handling, frame navigation |
+| k8s-auto-testing-platform | Mock K8S Client + Chaos CRDs | No real cluster required for testing |
+| security-testing-demo | 7-Phase Learning + DAST Scanning | DVWA + Juice Shop as targets |
+| cicd-demo | Full Pipeline (CI → CD → Monitor) | Terraform + ArgoCD + Prometheus |
+| api-testing-demo | Collection-based + Data-driven | CSV test data, 3 environment configs |
+| playwright-demo | Custom Fixtures + POM | DI for page objects, axe-core a11y |
+| selenium-demo | POM + Debug Layer + SSH Verification | Auto failure artifact capture |
+| sid-iam-testing-platform | 3-Domain Mock Services | FastAPI SSO, networkx graph, SQLite |
+| microservice-testing-platform | 3-Service + Redis Pub/Sub | app.js/server.js separation for testing |
+
+## Communication Patterns (Microservice)
+
+| Pattern | Flow | Implementation |
+|---------|------|----------------|
+| Sync REST | Order → Inventory (deduct stock) | Express HTTP |
+| Async Pub/Sub | Order → Payment (order.created) | Redis |
+| Callback | Payment → Order (status update) | REST webhook |
