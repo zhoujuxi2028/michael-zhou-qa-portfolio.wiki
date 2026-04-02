@@ -8,6 +8,7 @@ Real debugging experiences from this portfolio.
 - **CI/CD 类**
   - [Case Study: PR #7 — 6 Bugs in One PR](#case-study-pr-7--6-bugs-in-one-pr) (ISS-001~006)
   - [Case Study: PR #23 — CI Workflows for 2 New Projects](#case-study-pr-23--ci-workflows-for-2-new-projects) (ISS-007~008)
+  - [Case Study: Issue #27 — CI 假绿灯（占位符 smoke test）](#case-study-issue-27--ci-假绿灯占位符-smoke-test) (ISS-012)
 - **性能测试类**
   - [Case Study: Issue #62 — k6 setup() 请求污染全局 metrics](#case-study-issue-62--k6-setup-请求污染全局-metrics) (ISS-011)
 - **环境与 Shell 类**
@@ -27,6 +28,7 @@ Real debugging experiences from this portfolio.
 | **配置漂移** | ISS-004 | pytest marker、eslint 规则等配置必须同步 |
 | **测试设计** | ISS-005, ISS-006 | 先验证实际响应，再写 contract schema |
 | **测试数据** | ISS-008 | 数据完整性校验 + 防止 json-server 状态污染 |
+| **CI 假绿灯** | ISS-012 | 禁止 `\|\| true` 吞失败；CI 必须验证"能报红" |
 | **环境差异** | ISS-010 | `$(cmd)` 输出必须清洗，子进程环境 ≠ 父进程 |
 | **性能测试** | ISS-011 | k6 `setup()` 请求计入全局 metrics，必须用 tag 隔离 |
 
@@ -127,6 +129,48 @@ The existing CLAUDE.md checklist only covered **Python projects**. It didn't add
 3. Test data validation
 
 **Fix**: Expanded CLAUDE.md checklist to cover Python, Node.js, and CI workflow writing — with each rule linked to the ISS that prompted it.
+
+### Case Study: Issue #27 — CI 假绿灯（占位符 smoke test）
+
+**Context**: `selenium-ci.yml` 的 Smoke Tests job 永远显示 success，但实际没有执行任何测试。
+
+#### 现象
+
+- CI 显示 ✅ success，给人"测试通过"的假象
+- 实际上 smoke test job 是占位符，零断言
+
+#### Root Cause
+
+4 个问题叠加导致"假绿灯"：
+
+| 问题 | 详情 |
+|------|------|
+| `--collect-only` | `pytest tests/ --collect-only -q` 只收集不执行 |
+| `\|\| true` | 所有命令都用 `\|\| true` 兜底，失败也显示绿灯 |
+| 空测试目录 | `tests/smoke/` 只有 `__init__.py`，无实际测试 |
+| 注释已承认 | step 名称写了 "collect only - no target available" |
+
+#### Fix
+
+替换占位符为真正的 headless Chrome smoke test（commit `30b85d01`），验证 WebDriver 初始化 + 页面加载。
+
+#### Why Was This Missed?
+
+| 原因 | 说明 |
+|------|------|
+| PR #23 的验收标准 | 只关注"CI 不报红"，没关注"CI 真正验证了什么" |
+| CI 绿灯 = 安全感 | 没人去质疑绿灯背后到底执行了什么 |
+| `\|\| true` 的欺骗性 | 写的时候知道是临时方案，但没有追踪机制确保后续补上 |
+| 缺少 CI 质量 checklist | 只检查"工具是否在依赖里"，没检查"job 是否真正执行测试" |
+
+#### Key Takeaways
+
+| Lesson | Prevention |
+|--------|-----------|
+| **CI 绿灯 ≠ 测试通过** | 必须验证每个 job 至少执行 ≥1 个真实断言 |
+| **禁止 `\|\| true` 吞掉测试失败** | 如果暂时无测试，用 `continue-on-error: true` + 标注 `[placeholder]` |
+| **新 CI workflow 必须验证"能报红"** | 故意让测试失败一次，确认 CI 能正确检测到失败 |
+| **Placeholder 必须有 follow-up** | 创建 issue 追踪，防止临时方案变成永久方案 |
 
 ---
 
@@ -267,6 +311,7 @@ MEM_AVAIL_MB="${MEM_AVAIL_MB:-0}"
 | Config drift (pytest.ini, eslint) | Medium | Template/checklist | ISS-004 |
 | Schema/contract mismatch | Low | Schema-first design | ISS-005, ISS-006 |
 | Test data integrity | Low | Lint-staged validation + db:reset | ISS-008 |
+| CI false green (placeholder jobs) | Medium | Verify CI can fail; no `\|\| true` in test jobs | ISS-012 |
 | Environment differences (local vs CI) | Low | Docker-based CI, sanitize `$(cmd)` output | ISS-010 |
 | Performance test metric pollution | Low | Tag-based thresholds for setup/teardown | ISS-011 |
 
@@ -284,3 +329,4 @@ MEM_AVAIL_MB="${MEM_AVAIL_MB:-0}"
 | ISS-008 | PR #23 | api-testing | 测试数据 | db.json incomplete records + nested array |
 | ISS-010 | Issue #61 | perf-platform | 环境差异 | node -e output polluted by Jest env vars |
 | ISS-011 | Issue #62 | perf-platform | 性能测试 | k6 setup() requests counted in global metrics |
+| ISS-012 | Issue #27 | selenium | CI 假绿灯 | Placeholder smoke test with `\|\| true` always passes |
