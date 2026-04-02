@@ -13,7 +13,8 @@ michael-zhou-qa-portfolio/
 ├── selenium-demo/                  # Browser Automation (Selenium)
 ├── sid-iam-testing-platform/       # IAM + Data + AI Agent (Python)
 ├── microservice-testing-platform/  # Microservice Testing (Node.js)
-└── .github/workflows/              # 10 CI/CD workflows
+├── performance-testing-platform/  # Performance Testing (k6 + JMeter)
+└── .github/workflows/              # 11 CI/CD workflows
 ```
 
 ## Test Layering Strategy
@@ -31,7 +32,7 @@ michael-zhou-qa-portfolio/
          ┌─────────────────────┐
          │  Security Tests     │  OWASP ZAP, SQLMap, Nessus
          ├─────────────────────┤
-         │  Performance Tests  │  k6, Locust
+         │  Performance Tests  │  k6, JMeter
          ├─────────────────────┤
          │  Chaos Tests        │  Chaos Mesh (pod kill, network)
          └─────────────────────┘
@@ -50,6 +51,7 @@ michael-zhou-qa-portfolio/
 | selenium-demo | POM + Debug Layer + SSH Verification | Auto failure artifact capture |
 | sid-iam-testing-platform | 3-Domain Mock Services | FastAPI SSO, networkx graph, SQLite |
 | microservice-testing-platform | 3-Service + Redis Pub/Sub | app.js/server.js separation for testing |
+| performance-testing-platform | Cluster (多核) + Dual Engine | k6 (Go) + JMeter (Java) + Express Cluster (8 Workers) + SQLite WAL |
 
 ## Communication Patterns (Microservice)
 

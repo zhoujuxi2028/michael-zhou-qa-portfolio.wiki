@@ -25,6 +25,13 @@
 | **Pytest** | Python | sid-iam, k8s, security, selenium | Fixtures, markers, parametrize, plugins |
 | **Jest** | JavaScript | microservice-testing-platform | Zero-config, built-in mocking, fast |
 
+### Performance Testing
+
+| Tool | Used In | Why Chosen | Trade-off |
+|------|---------|-----------|-----------|
+| **k6** | performance-testing-platform | Go 协程轻量高并发, 单进程可跑数千 VUs | JavaScript API only |
+| **JMeter** | performance-testing-platform | 企业级标准, GUI 设计, HTML 报告 | 每线程 ~1MB heap, 不适合高并发容量测试 |
+
 ### Contract Testing
 
 | Tool | Used In | Why Chosen |
@@ -59,7 +66,8 @@
 | Tool | Purpose | Used In |
 |------|---------|---------|
 | **Prometheus** | Metrics collection | cicd-demo, k8s |
-| **Grafana** | Dashboard visualization | cicd-demo (14 panels) |
+| **Grafana** | Dashboard visualization | cicd-demo (14 panels), performance-testing |
+| **InfluxDB** | Time-series metrics | performance-testing-platform |
 | **Winston** | Structured logging | microservice-testing-platform |
 | **prom-client** | Node.js metrics | microservice-testing-platform |
 | **Correlation ID** | Request tracing | microservice-testing-platform |
@@ -80,5 +88,5 @@
 
 | Language | Projects | Percentage |
 |----------|----------|-----------|
-| Python | 5 (sid-iam, k8s, security, selenium, cicd-partial) | 56% |
-| JavaScript/TypeScript | 4 (iwsva, api-testing, playwright, microservice) | 44% |
+| Python | 5 (sid-iam, k8s, security, selenium, cicd-partial) | 50% |
+| JavaScript/TypeScript | 5 (iwsva, api-testing, playwright, microservice, performance) | 50% |

@@ -10,7 +10,7 @@
 | **E2E** | iwsva, cicd, playwright, microservice | Cypress, Playwright, Supertest | ~140 |
 | **API** | api-testing, cicd | Newman, Postman | 280+ assertions |
 | **Security** | security-testing | Pytest, ZAP, Nessus, OpenVAS | ~182 |
-| **Performance** | microservice, k8s | k6, Locust | 5+ scripts |
+| **Performance** | performance-testing, microservice, k8s | k6, JMeter | 12 scripts/plans |
 | **Chaos** | k8s | Chaos Mesh | 13 |
 | **Visual** | playwright | Playwright screenshots | 3 |
 | **Accessibility** | playwright | axe-core | 3 |
@@ -49,6 +49,7 @@
 | api-testing-demo | CSV data-driven | `test-orders-data.csv`, Test Data Factory |
 | sid-iam-testing-platform | Shared constants | `src/constants/test_users.py` (6 users) |
 | microservice-testing-platform | SQLite per service | Zero-config, isolated per test |
+| performance-testing-platform | SQLite WAL + clean per round | `npm run restart:clean` prevents DB bloat |
 | security-testing-demo | Vulnerable targets | DVWA + Juice Shop (Docker) |
 
 ## Code Quality Standards
