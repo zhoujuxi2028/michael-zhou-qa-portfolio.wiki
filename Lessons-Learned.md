@@ -109,7 +109,7 @@ The existing CLAUDE.md checklist only covered **Python projects**. It didn't add
 | Config drift (pytest.ini, eslint) | Medium | Template/checklist | ISS-004 |
 | Schema/contract mismatch | Low | Schema-first design | ISS-005, ISS-006 |
 | Test data integrity | Low | Lint-staged validation + db:reset | ISS-008 |
-| Environment differences (local vs CI) | Low | Docker-based CI | — |
+| Environment differences (local vs CI) | Low | Docker-based CI, sanitize `$(cmd)` output | ISS-010 |
 
 ## All Issues Summary
 
@@ -123,3 +123,58 @@ The existing CLAUDE.md checklist only covered **Python projects**. It didn't add
 | ISS-006 | #7 | sid-iam | API Design | headers= vs params= mismatch |
 | ISS-007 | #23 | selenium | Dependency | flake8 missing from requirements.txt |
 | ISS-008 | #23 | api-testing | Test Data | db.json incomplete records + nested array |
+| ISS-010 | #61 | perf-platform | Environment | node -e output polluted by Jest env vars |
+
+## Case Study: Issue #61 — Shell 变量被 Node.js 输出污染
+
+**Context**: `preflight-check.sh` 的内存检查在 `MEM_MIN_GB=0` 时判定失败，5297 MB ≥ 0 MB 应该 PASS 却进入了 ❌ 分支。
+
+### 现象
+
+```
+Available: 5297 MB  (required: 0 MB / 0 GB)
+❌ Available Memory 5297 MB below threshold 0 MB (0 GB)
+```
+
+- 间歇性复现（不是每次都失败）
+- echo 输出看起来正常，但 bash `-ge` 整数比较失败
+
+### Root Cause
+
+```bash
+# 原代码 — 信任 node -e 只输出一个数字
+MEM_AVAIL_MB=$(node -e "..." 2>/dev/null || echo "0")
+```
+
+Jest 运行测试时，`process.env` 被传递给子进程。`NODE_OPTIONS` 等环境变量导致 Node.js 输出 warning 或额外文本，`MEM_AVAIL_MB` 包含非数字内容，bash `-ge` 比较行为异常。
+
+### Fix
+
+```bash
+# 修复后 — 防御性清洗
+MEM_AVAIL_MB=$(node -e "..." 2>/dev/null | tail -1 | tr -dc '0-9' || echo "0")
+MEM_AVAIL_MB="${MEM_AVAIL_MB:-0}"
+```
+
+| 措施 | 作用 |
+|------|------|
+| `tail -1` | 只取最后一行，过滤 Node.js warning |
+| `tr -dc '0-9'` | 只保留数字，过滤隐藏字符 |
+| `${VAR:-0}` | 空值兜底 |
+
+### Why Was This Missed?
+
+| 原因 | 说明 |
+|------|------|
+| 环境差异 | 手动运行时 node 环境干净；Jest 子进程继承 `NODE_OPTIONS` 等变量 |
+| 间歇性 | 只在特定环境变量组合下复现，常规测试不触发 |
+| 边界值遗漏 | 只测了 `MEM_MIN_GB=2/4`，没覆盖 `=0` 的边界 |
+| Shell 隐性假设 | `$(command)` 默认信任输出是纯净的——这是常见陷阱 |
+
+### Key Takeaways
+
+| Lesson | Prevention |
+|--------|-----------|
+| **`$(cmd)` 捕获数值必须清洗输出** | `tail -1 \| tr -dc '0-9'` + 空值兜底 |
+| **边界值 0 必须作为测试用例** | 0 是最容易暴露隐性假设的值 |
+| **子进程环境 ≠ 父进程环境** | Jest/CI 会注入额外环境变量，测试时需考虑 |
