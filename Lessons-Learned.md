@@ -9,6 +9,7 @@ Real debugging experiences from this portfolio.
   - [Case Study: PR #7 — 6 Bugs in One PR](#case-study-pr-7--6-bugs-in-one-pr) (ISS-001~006)
   - [Case Study: PR #23 — CI Workflows for 2 New Projects](#case-study-pr-23--ci-workflows-for-2-new-projects) (ISS-007~008)
   - [Case Study: Issue #27 — CI 假绿灯（占位符 smoke test）](#case-study-issue-27--ci-假绿灯占位符-smoke-test) (ISS-012)
+  - [Case Study: Issue #34 — continue-on-error 掩盖 22 个断言失败](#case-study-issue-34--continue-on-error-掩盖-22-个断言失败) (ISS-013)
 - **性能测试类**
   - [Case Study: Issue #62 — k6 setup() 请求污染全局 metrics](#case-study-issue-62--k6-setup-请求污染全局-metrics) (ISS-011)
 - **环境与 Shell 类**
@@ -28,7 +29,7 @@ Real debugging experiences from this portfolio.
 | **配置漂移** | ISS-004 | pytest marker、eslint 规则等配置必须同步 |
 | **测试设计** | ISS-005, ISS-006 | 先验证实际响应，再写 contract schema |
 | **测试数据** | ISS-008 | 数据完整性校验 + 防止 json-server 状态污染 |
-| **CI 假绿灯** | ISS-012 | 禁止 `\|\| true` 吞失败；CI 必须验证"能报红" |
+| **CI 假绿灯** | ISS-012, ISS-013 | 禁止 `\|\| true` / `continue-on-error` 掩盖失败；临时 workaround 必须有 follow-up |
 | **环境差异** | ISS-010 | `$(cmd)` 输出必须清洗，子进程环境 ≠ 父进程 |
 | **性能测试** | ISS-011 | k6 `setup()` 请求计入全局 metrics，必须用 tag 隔离 |
 
@@ -172,6 +173,59 @@ The existing CLAUDE.md checklist only covered **Python projects**. It didn't add
 | **新 CI workflow 必须验证"能报红"** | 故意让测试失败一次，确认 CI 能正确检测到失败 |
 | **Placeholder 必须有 follow-up** | 创建 issue 追踪，防止临时方案变成永久方案 |
 
+### Case Study: Issue #34 — continue-on-error 掩盖 22 个断言失败
+
+**Context**: Issue #25 (ISS-008) 修复 db.json 数据问题时，只修了部分，用 `continue-on-error: true` 绕过剩余 22 个 Newman 断言失败。CI 显示绿灯但实际 22/316 断言失败。
+
+#### 现象
+
+- CI 绿灯，`api-testing-ci.yml` 使用 `continue-on-error: true`
+- Newman 实际结果：316 assertions, 22 failures
+- 22 个失败被完全隐藏
+
+#### Root Cause
+
+3 层问题叠加：
+
+| 根因 | 影响 | 失败数 |
+|------|------|--------|
+| db.json 缺少 id=1 记录，测试硬编码引用 id=1 | User/Product/Order/Payment | ~15 |
+| db.json 污染数据（user 11-13 缺字段、email 无效） | User validation | ~3 |
+| json-server 行为差异（不支持 bulk POST、ID 类型） | Order/Negative/Common | ~4 |
+
+**关键**：`continue-on-error: true` 把这些失败全部吞掉，CI 显示 success。
+
+#### Fix
+
+1. 修复 db.json — 补充 id=1 完整记录，删除污染数据
+2. 修复 Collection 断言 — 适配 json-server 实际行为
+3. 移除 `continue-on-error: true`
+
+#### Why Was This Missed?
+
+| 原因 | 说明 |
+|------|------|
+| ISS-008 修复不彻底 | 只修了部分数据问题，用 workaround 绕过剩余失败 |
+| "修复"的完成标准不严格 | 验收标准是"CI 不报红"而非"0 failures" |
+| 临时 workaround 无追踪 | 没有创建 follow-up issue，workaround 被遗忘 |
+| Stage 4 未移除 workaround 复验 | 测试阶段没有去掉 `continue-on-error` 跑一次真实结果 |
+
+#### 与 #27 的关联
+
+| | #27 (ISS-012) | #34 (ISS-013) |
+|---|---|---|
+| 假绿灯手段 | `\|\| true` | `continue-on-error: true` |
+| 影响 | 0 个测试被执行 | 22 个失败被隐藏 |
+| 本质 | 都是 CI 掩盖了真实状态 |
+
+#### Key Takeaways
+
+| Lesson | Prevention |
+|--------|-----------|
+| **`continue-on-error` 不是修复** | 临时使用必须创建 follow-up issue 追踪真正修复 |
+| **Bug 修复的验收标准 = 0 failures** | 不是"CI 不报红"，而是"所有断言通过" |
+| **测试阶段必须移除 workaround 复验** | Stage 4 去掉所有 `continue-on-error` / `\|\| true` 跑一次真实结果 |
+
 ---
 
 ## 性能测试类
@@ -311,7 +365,7 @@ MEM_AVAIL_MB="${MEM_AVAIL_MB:-0}"
 | Config drift (pytest.ini, eslint) | Medium | Template/checklist | ISS-004 |
 | Schema/contract mismatch | Low | Schema-first design | ISS-005, ISS-006 |
 | Test data integrity | Low | Lint-staged validation + db:reset | ISS-008 |
-| CI false green (placeholder jobs) | Medium | Verify CI can fail; no `\|\| true` in test jobs | ISS-012 |
+| CI false green (placeholder / workaround) | Medium | Verify CI can fail; no `\|\| true` / `continue-on-error` | ISS-012, ISS-013 |
 | Environment differences (local vs CI) | Low | Docker-based CI, sanitize `$(cmd)` output | ISS-010 |
 | Performance test metric pollution | Low | Tag-based thresholds for setup/teardown | ISS-011 |
 
@@ -330,3 +384,4 @@ MEM_AVAIL_MB="${MEM_AVAIL_MB:-0}"
 | ISS-010 | Issue #61 | perf-platform | 环境差异 | node -e output polluted by Jest env vars |
 | ISS-011 | Issue #62 | perf-platform | 性能测试 | k6 setup() requests counted in global metrics |
 | ISS-012 | Issue #27 | selenium | CI 假绿灯 | Placeholder smoke test with `\|\| true` always passes |
+| ISS-013 | Issue #34 | api-testing | CI 假绿灯 | 22 Newman failures masked by `continue-on-error: true` |
