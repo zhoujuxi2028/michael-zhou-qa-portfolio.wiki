@@ -2,11 +2,40 @@
 
 Real debugging experiences from this portfolio.
 
-## Case Study: PR #7 — 6 Bugs in One PR
+## 目录
+
+- [Quick Reference — 按分类查看](#quick-reference--按分类查看)
+- **CI/CD 类**
+  - [Case Study: PR #7 — 6 Bugs in One PR](#case-study-pr-7--6-bugs-in-one-pr) (ISS-001~006)
+  - [Case Study: PR #23 — CI Workflows for 2 New Projects](#case-study-pr-23--ci-workflows-for-2-new-projects) (ISS-007~008)
+- **环境与 Shell 类**
+  - [Case Study: Issue #61 — Shell 变量被 Node.js 输出污染](#case-study-issue-61--shell-变量被-nodejs-输出污染) (ISS-010)
+- [汇总统计](#汇总统计)
+  - [Common CI Failure Categories](#common-ci-failure-categories)
+  - [All Issues Summary](#all-issues-summary)
+
+---
+
+## Quick Reference — 按分类查看
+
+| 分类 | Issues | 核心教训 |
+|------|--------|----------|
+| **代码格式** | ISS-001, ISS-002 | 提交前必须跑 linter（black/isort/flake8） |
+| **依赖管理** | ISS-003, ISS-007 | 新依赖必须同步到 requirements.txt / package.json |
+| **配置漂移** | ISS-004 | pytest marker、eslint 规则等配置必须同步 |
+| **测试设计** | ISS-005, ISS-006 | 先验证实际响应，再写 contract schema |
+| **测试数据** | ISS-008 | 数据完整性校验 + 防止 json-server 状态污染 |
+| **环境差异** | ISS-010 | `$(cmd)` 输出必须清洗，子进程环境 ≠ 父进程 |
+
+---
+
+## CI/CD 类
+
+### Case Study: PR #7 — 6 Bugs in One PR
 
 **Context**: Adding contract tests to sid-iam-testing-platform triggered a cascade of 6 CI failures.
 
-### Timeline
+#### Timeline
 
 | # | Error | Category | Root Cause | Time to Fix |
 |---|-------|----------|------------|-------------|
@@ -17,7 +46,7 @@ Real debugging experiences from this portfolio.
 | ISS-005 | SAML schema type mismatch | Test Design | Contract schema didn't match provider | 10 min |
 | ISS-006 | OIDC userinfo 401 | Test Design | Headers vs query params mismatch | 10 min |
 
-### Key Takeaways
+#### Key Takeaways
 
 | Lesson | Prevention |
 |--------|-----------|
@@ -27,7 +56,7 @@ Real debugging experiences from this portfolio.
 | **Contract schemas must match actual API responses** | Write contract tests AFTER verifying actual response shape |
 | **FastAPI parameter binding matters** | `def foo(x: str)` = query param, `def foo(x: str = Header())` = header |
 
-### Prevention Checklist
+#### Prevention Checklist
 
 Before committing new test files:
 - [ ] `black --check` passes
@@ -38,18 +67,18 @@ Before committing new test files:
 - [ ] Contract schemas validated against actual responses
 - [ ] Full test suite passes locally
 
-## Case Study: PR #23 — CI Workflows for 2 New Projects
+### Case Study: PR #23 — CI Workflows for 2 New Projects
 
 **Context**: Adding CI workflows for api-testing-demo and selenium-demo revealed 2 more issues.
 
-### Timeline
+#### Timeline
 
 | # | Error | Category | Root Cause | Time to Fix |
 |---|-------|----------|------------|-------------|
 | ISS-007 | `flake8: command not found` (exit 127) | Dependency | CI workflow used `flake8` but it wasn't in selenium-demo `requirements.txt` | 3 min |
 | ISS-008 | Newman assertion failures (user missing `username`) | Test Data | db.json had incomplete records + nested array in todos + incomplete post | 30 min |
 
-### Root Cause Analysis
+#### Root Cause Analysis
 
 **ISS-007**: CI workflow was written without checking if all tools exist in the dependency file.
 
@@ -69,7 +98,7 @@ Before committing new test files:
 
 Additionally, json-server mutates db.json during test runs, causing state pollution across tests.
 
-### Key Takeaways
+#### Key Takeaways
 
 | Lesson | Prevention |
 |--------|-----------|
@@ -78,7 +107,7 @@ Additionally, json-server mutates db.json during test runs, causing state pollut
 | **Test data must be complete and valid** | Validate data schema before committing |
 | **json-server mutates db.json** | Always `git checkout db.json` before tests |
 
-### Prevention Measures Implemented
+#### Prevention Measures Implemented
 
 | Layer | Measure | File |
 |-------|---------|------|
@@ -87,7 +116,7 @@ Additionally, json-server mutates db.json during test runs, causing state pollut
 | Git | `db.json merge=ours` | `.gitattributes` |
 | CI | `git checkout db.json` before json-server | `api-testing-ci.yml` |
 
-### Why Were These Missed?
+#### Why Were These Missed?
 
 The existing CLAUDE.md checklist only covered **Python projects**. It didn't address:
 1. Writing CI workflows (verify deps exist)
@@ -98,38 +127,13 @@ The existing CLAUDE.md checklist only covered **Python projects**. It didn't add
 
 ---
 
-## General Patterns
+## 环境与 Shell 类
 
-### Common CI Failure Categories
-
-| Category | Frequency | Prevention | Issues |
-|----------|-----------|-----------|--------|
-| Formatting (black/prettier) | High | Pre-commit hooks | ISS-001, ISS-002 |
-| Missing dependencies | Medium | grep deps before CI + import scanning | ISS-003, ISS-007 |
-| Config drift (pytest.ini, eslint) | Medium | Template/checklist | ISS-004 |
-| Schema/contract mismatch | Low | Schema-first design | ISS-005, ISS-006 |
-| Test data integrity | Low | Lint-staged validation + db:reset | ISS-008 |
-| Environment differences (local vs CI) | Low | Docker-based CI, sanitize `$(cmd)` output | ISS-010 |
-
-## All Issues Summary
-
-| ID | PR | Project | Category | Root Cause |
-|----|-----|---------|----------|------------|
-| ISS-001 | #7 | sid-iam | Formatting | black not run before commit |
-| ISS-002 | #7 | sid-iam | Formatting | isort not run before commit |
-| ISS-003 | #7 | sid-iam | Dependency | jsonschema missing from requirements.txt |
-| ISS-004 | #7 | sid-iam | Config | pytest marker not registered |
-| ISS-005 | #7 | sid-iam | Schema | Contract expected string, provider returns object |
-| ISS-006 | #7 | sid-iam | API Design | headers= vs params= mismatch |
-| ISS-007 | #23 | selenium | Dependency | flake8 missing from requirements.txt |
-| ISS-008 | #23 | api-testing | Test Data | db.json incomplete records + nested array |
-| ISS-010 | #61 | perf-platform | Environment | node -e output polluted by Jest env vars |
-
-## Case Study: Issue #61 — Shell 变量被 Node.js 输出污染
+### Case Study: Issue #61 — Shell 变量被 Node.js 输出污染
 
 **Context**: `preflight-check.sh` 的内存检查在 `MEM_MIN_GB=0` 时判定失败，5297 MB ≥ 0 MB 应该 PASS 却进入了 ❌ 分支。
 
-### 现象
+#### 现象
 
 ```
 Available: 5297 MB  (required: 0 MB / 0 GB)
@@ -139,7 +143,7 @@ Available: 5297 MB  (required: 0 MB / 0 GB)
 - 间歇性复现（不是每次都失败）
 - echo 输出看起来正常，但 bash `-ge` 整数比较失败
 
-### Root Cause
+#### Root Cause
 
 ```bash
 # 原代码 — 信任 node -e 只输出一个数字
@@ -148,7 +152,7 @@ MEM_AVAIL_MB=$(node -e "..." 2>/dev/null || echo "0")
 
 Jest 运行测试时，`process.env` 被传递给子进程。`NODE_OPTIONS` 等环境变量导致 Node.js 输出 warning 或额外文本，`MEM_AVAIL_MB` 包含非数字内容，bash `-ge` 比较行为异常。
 
-### Fix
+#### Fix
 
 ```bash
 # 修复后 — 防御性清洗
@@ -162,7 +166,7 @@ MEM_AVAIL_MB="${MEM_AVAIL_MB:-0}"
 | `tr -dc '0-9'` | 只保留数字，过滤隐藏字符 |
 | `${VAR:-0}` | 空值兜底 |
 
-### Why Was This Missed?
+#### Why Was This Missed?
 
 | 原因 | 说明 |
 |------|------|
@@ -171,10 +175,39 @@ MEM_AVAIL_MB="${MEM_AVAIL_MB:-0}"
 | 边界值遗漏 | 只测了 `MEM_MIN_GB=2/4`，没覆盖 `=0` 的边界 |
 | Shell 隐性假设 | `$(command)` 默认信任输出是纯净的——这是常见陷阱 |
 
-### Key Takeaways
+#### Key Takeaways
 
 | Lesson | Prevention |
 |--------|-----------|
 | **`$(cmd)` 捕获数值必须清洗输出** | `tail -1 \| tr -dc '0-9'` + 空值兜底 |
 | **边界值 0 必须作为测试用例** | 0 是最容易暴露隐性假设的值 |
 | **子进程环境 ≠ 父进程环境** | Jest/CI 会注入额外环境变量，测试时需考虑 |
+
+---
+
+## 汇总统计
+
+### Common CI Failure Categories
+
+| Category | Frequency | Prevention | Issues |
+|----------|-----------|-----------|--------|
+| Formatting (black/prettier) | High | Pre-commit hooks | ISS-001, ISS-002 |
+| Missing dependencies | Medium | grep deps before CI + import scanning | ISS-003, ISS-007 |
+| Config drift (pytest.ini, eslint) | Medium | Template/checklist | ISS-004 |
+| Schema/contract mismatch | Low | Schema-first design | ISS-005, ISS-006 |
+| Test data integrity | Low | Lint-staged validation + db:reset | ISS-008 |
+| Environment differences (local vs CI) | Low | Docker-based CI, sanitize `$(cmd)` output | ISS-010 |
+
+### All Issues Summary
+
+| ID | PR/Issue | Project | 分类 | Root Cause |
+|----|----------|---------|------|------------|
+| ISS-001 | PR #7 | sid-iam | 代码格式 | black not run before commit |
+| ISS-002 | PR #7 | sid-iam | 代码格式 | isort not run before commit |
+| ISS-003 | PR #7 | sid-iam | 依赖管理 | jsonschema missing from requirements.txt |
+| ISS-004 | PR #7 | sid-iam | 配置漂移 | pytest marker not registered |
+| ISS-005 | PR #7 | sid-iam | 测试设计 | Contract expected string, provider returns object |
+| ISS-006 | PR #7 | sid-iam | 测试设计 | headers= vs params= mismatch |
+| ISS-007 | PR #23 | selenium | 依赖管理 | flake8 missing from requirements.txt |
+| ISS-008 | PR #23 | api-testing | 测试数据 | db.json incomplete records + nested array |
+| ISS-010 | Issue #61 | perf-platform | 环境差异 | node -e output polluted by Jest env vars |
