@@ -8,6 +8,8 @@ Real debugging experiences from this portfolio.
 - **CI/CD 类**
   - [Case Study: PR #7 — 6 Bugs in One PR](#case-study-pr-7--6-bugs-in-one-pr) (ISS-001~006)
   - [Case Study: PR #23 — CI Workflows for 2 New Projects](#case-study-pr-23--ci-workflows-for-2-new-projects) (ISS-007~008)
+- **性能测试类**
+  - [Case Study: Issue #62 — k6 setup() 请求污染全局 metrics](#case-study-issue-62--k6-setup-请求污染全局-metrics) (ISS-011)
 - **环境与 Shell 类**
   - [Case Study: Issue #61 — Shell 变量被 Node.js 输出污染](#case-study-issue-61--shell-变量被-nodejs-输出污染) (ISS-010)
 - [汇总统计](#汇总统计)
@@ -26,6 +28,7 @@ Real debugging experiences from this portfolio.
 | **测试设计** | ISS-005, ISS-006 | 先验证实际响应，再写 contract schema |
 | **测试数据** | ISS-008 | 数据完整性校验 + 防止 json-server 状态污染 |
 | **环境差异** | ISS-010 | `$(cmd)` 输出必须清洗，子进程环境 ≠ 父进程 |
+| **性能测试** | ISS-011 | k6 `setup()` 请求计入全局 metrics，必须用 tag 隔离 |
 
 ---
 
@@ -127,6 +130,74 @@ The existing CLAUDE.md checklist only covered **Python projects**. It didn't add
 
 ---
 
+## 性能测试类
+
+### Case Study: Issue #62 — k6 setup() 请求污染全局 metrics
+
+**Context**: `auth-login.k6.js` 的 threshold `http_req_failed < 0.01` 被触发（1.35%），但实际测试流量没有失败。
+
+#### 现象
+
+```
+http_req_failed: 1.35%  100 out of 7390
+thresholds on metrics 'http_req_failed' have been crossed
+```
+
+- 100 个"失败"请求 = `setup()` 中的 100 个 `POST /api/auth/register`
+- 实际测试流量（login）的失败率为 0%
+- `auth-refresh.k6.js` 同样受影响（0.61%，200 个 register 请求）
+
+#### Root Cause
+
+k6 的 `setup()` 和 `teardown()` 中的 HTTP 请求**默认计入全局 metrics**。threshold 无法区分 setup 流量和测试流量。
+
+```javascript
+// setup() 中的请求 — 会污染 http_req_failed
+export function setup() {
+  for (let i = 0; i < 100; i++) {
+    http.post(`${BASE_URL}/api/auth/register`, payload);  // 计入全局!
+  }
+}
+```
+
+#### Fix
+
+用 tag-based thresholds 隔离测试流量：
+
+```javascript
+// 测试函数中给请求打 tag
+export default function () {
+  http.post(`${BASE_URL}/api/auth/login`, payload, {
+    tags: { test_type: 'login' },
+  });
+}
+
+// threshold 只评估带 tag 的请求
+export const options = {
+  thresholds: {
+    'http_req_failed{test_type:login}': ['rate<0.01'],
+  },
+};
+```
+
+#### Why Was This Missed?
+
+| 原因 | 说明 |
+|------|------|
+| k6 默认行为不直觉 | 多数人以为 `setup()` 是"测试外"的，不影响 threshold |
+| 小数据量时不触发 | setup 只注册几个用户时，失败率被稀释到阈值以下 |
+| 验证时只看 pass/fail | 没有细看 metric 来源，只看最终结果是否通过 |
+
+#### Key Takeaways
+
+| Lesson | Prevention |
+|--------|-----------|
+| **k6 `setup()` 请求必须用 tag 隔离** | 所有 threshold 使用 `{test_type:xxx}` 过滤 |
+| **检查 metric 来源，不只看结果** | threshold 失败时先看失败请求的 URL/tag 分布 |
+| **数据准备流量 ≠ 测试流量** | 任何 setup 中的 HTTP 调用都需要 tag 标记 |
+
+---
+
 ## 环境与 Shell 类
 
 ### Case Study: Issue #61 — Shell 变量被 Node.js 输出污染
@@ -197,6 +268,7 @@ MEM_AVAIL_MB="${MEM_AVAIL_MB:-0}"
 | Schema/contract mismatch | Low | Schema-first design | ISS-005, ISS-006 |
 | Test data integrity | Low | Lint-staged validation + db:reset | ISS-008 |
 | Environment differences (local vs CI) | Low | Docker-based CI, sanitize `$(cmd)` output | ISS-010 |
+| Performance test metric pollution | Low | Tag-based thresholds for setup/teardown | ISS-011 |
 
 ### All Issues Summary
 
@@ -211,3 +283,4 @@ MEM_AVAIL_MB="${MEM_AVAIL_MB:-0}"
 | ISS-007 | PR #23 | selenium | 依赖管理 | flake8 missing from requirements.txt |
 | ISS-008 | PR #23 | api-testing | 测试数据 | db.json incomplete records + nested array |
 | ISS-010 | Issue #61 | perf-platform | 环境差异 | node -e output polluted by Jest env vars |
+| ISS-011 | Issue #62 | perf-platform | 性能测试 | k6 setup() requests counted in global metrics |
