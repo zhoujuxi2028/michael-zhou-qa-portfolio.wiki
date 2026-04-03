@@ -8,7 +8,7 @@ Test automation, performance testing & DevOps portfolio — 10 projects, 800+ te
 
 | Project | Tests | Key Tech | CI |
 |---------|-------|----------|-----|
-| [performance-testing-platform](https://github.com/zhoujuxi2028/michael-zhou-qa-portfolio/tree/main/performance-testing-platform) | 64 unit + 12 perf | k6, JMeter, Express, Grafana, InfluxDB | ✅ |
+| [performance-testing-platform](https://github.com/zhoujuxi2028/michael-zhou-qa-portfolio/tree/main/performance-testing-platform) | 71 unit + 15 perf | k6, JMeter, Express, Grafana, InfluxDB | ✅ |
 
 ### 自动化测试 (Test Automation)
 
