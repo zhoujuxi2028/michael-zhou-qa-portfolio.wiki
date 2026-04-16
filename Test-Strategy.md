@@ -10,7 +10,7 @@
 | **E2E** | iwsva, cicd, playwright, microservice | Cypress, Playwright, Supertest | ~140 |
 | **API** | api-testing, cicd | Newman, Postman | 280+ assertions |
 | **Security** | security-testing | Pytest, ZAP, Nessus, OpenVAS | ~182 |
-| **Performance** | performance-testing, microservice, k8s | k6, JMeter | 15 scripts/plans |
+| **Performance** | performance-testing, microservice, k8s | k6, JMeter | 33 perf tests |
 | **Chaos** | k8s | Chaos Mesh | 13 |
 | **Visual** | playwright | Playwright screenshots | 3 |
 | **Accessibility** | playwright | axe-core | 3 |
