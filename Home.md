@@ -1,6 +1,6 @@
 # Michael Zhou QA Portfolio
 
-Test automation, performance testing & DevOps portfolio — 10 projects, 800+ tests, full CI/CD integration.
+Test automation, performance testing & DevOps portfolio — 11 projects, 809+ tests, full CI/CD integration.
 
 ## Projects
 
@@ -18,6 +18,7 @@ Test automation, performance testing & DevOps portfolio — 10 projects, 800+ te
 | [selenium-demo](https://github.com/zhoujuxi2028/michael-zhou-qa-portfolio/tree/main/selenium-demo) | 6+ | Selenium, Allure | ✅ |
 | [iwsva-cypress-e2e](https://github.com/zhoujuxi2028/michael-zhou-qa-portfolio/tree/main/iwsva-cypress-e2e) | 77 | Cypress, Page Objects | ✅ |
 | [api-testing-demo](https://github.com/zhoujuxi2028/michael-zhou-qa-portfolio/tree/main/api-testing-demo) | 280+ | Postman, Newman | ✅ |
+| [robot-framework-demo](https://github.com/zhoujuxi2028/michael-zhou-qa-portfolio/tree/main/robot-framework-demo) | 9 | Robot Framework, Pabot, Selenium Grid, Rebot | ✅ |
 
 ### 系统测试 (System Testing)
 

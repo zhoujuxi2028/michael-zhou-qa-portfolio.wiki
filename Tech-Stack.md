@@ -24,6 +24,7 @@
 |------|----------|---------|-----------|
 | **Pytest** | Python | sid-iam, k8s, security, selenium | Fixtures, markers, parametrize, plugins |
 | **Jest** | JavaScript | microservice-testing-platform | Zero-config, built-in mocking, fast |
+| **Robot Framework** | Python | robot-framework-demo | Keyword-driven, Pabot parallel, Rebot report |
 
 ### Performance Testing
 
