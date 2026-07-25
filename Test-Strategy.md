@@ -14,6 +14,7 @@
 | **Chaos** | k8s | Chaos Mesh | 13 |
 | **Visual** | playwright | Playwright screenshots | 3 |
 | **Accessibility** | playwright | axe-core | 3 |
+| **AI / Rule Engine** | ai-testing-platform | Pytest, rule engine | 72 |
 
 ## Test Selection Criteria
 
@@ -26,6 +27,7 @@
 | OWASP Top 10 vulnerabilities | Security | Compliance requirements |
 | System under load | Performance | SLA verification |
 | Infrastructure failure | Chaos | Resilience validation |
+| LLM output quality / hallucination / bias | AI Evaluation | Verify AI-generated content meets quality thresholds |
 
 ## OWASP Top 10 (2021) Coverage
 
@@ -63,3 +65,12 @@
 | ESLint | JS/TS linting | Standard config |
 | Prettier | JS/TS formatting | Default |
 | Coverage | Test coverage | >= 80% (CI enforced) |
+
+## AI Testing Platform Strategy
+
+| Scenario | Approach | Notes |
+|----------|----------|-------|
+| Rule engine correctness | Unit tests (Pytest) | 72 tests, 82% coverage, CI enforced |
+| DefectPredictor risk scoring | Factor-based unit tests | 7 weighted factors (v1.1), boundary + regression cases |
+| LLM output evaluation | DeepEval metrics | Excluded from CI (`-m "not llm"`), requires `OPENAI_API_KEY` |
+| DBCS / multi-byte input | Parametrized unit tests | Validates Chinese/Japanese character handling in generators |

@@ -1,6 +1,6 @@
 # Michael Zhou QA Portfolio
 
-Test automation, performance testing & DevOps portfolio — 11 projects, 809+ tests, full CI/CD integration.
+Test automation, performance testing & DevOps portfolio — 12 projects, 881+ tests, full CI/CD integration.
 
 ## Projects
 
@@ -33,6 +33,12 @@ Test automation, performance testing & DevOps portfolio — 11 projects, 809+ te
 |---------|-------|----------|-----|
 | [sid-iam-testing-platform](https://github.com/zhoujuxi2028/michael-zhou-qa-portfolio/tree/main/sid-iam-testing-platform) | 163 | Pytest, FastAPI, networkx | ✅ |
 | [microservice-testing-platform](https://github.com/zhoujuxi2028/michael-zhou-qa-portfolio/tree/main/microservice-testing-platform) | 101 | Jest, Express, Redis, k6 | ✅ |
+
+### AI 测试 (AI Testing)
+
+| Project | Tests | Key Tech | CI |
+|---------|-------|----------|-----|
+| [ai-testing-platform](https://github.com/zhoujuxi2028/michael-zhou-qa-portfolio/tree/main/ai-testing-platform) | 72 | Python, Pytest, Rule Engine, DeepEval | ✅ |
 
 ### DevOps
 
