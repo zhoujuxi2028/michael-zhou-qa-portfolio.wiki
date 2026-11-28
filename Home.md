@@ -39,6 +39,7 @@ Test automation, performance testing & DevOps portfolio — 12 projects, 881+ te
 | Project | Tests | Key Tech | CI |
 |---------|-------|----------|-----|
 | [ai-testing-platform](https://github.com/zhoujuxi2028/michael-zhou-qa-portfolio/tree/main/ai-testing-platform) | 72 | Python, Pytest, Rule Engine, DeepEval | ✅ |
+| [vibe-testing-demo](https://github.com/zhoujuxi2028/michael-zhou-qa-portfolio/tree/main/ai-lab/vibe-testing-demo) | 7 generated + 7 healed | Playwright, Copilot CLI, Playwright MCP | ✅ |
 
 ### DevOps
 

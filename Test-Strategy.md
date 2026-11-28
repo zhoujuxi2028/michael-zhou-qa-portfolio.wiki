@@ -15,6 +15,8 @@
 | **Visual** | playwright | Playwright screenshots | 3 |
 | **Accessibility** | playwright | axe-core | 3 |
 | **AI / Rule Engine** | ai-testing-platform | Pytest, rule engine | 72 |
+| **AI-generated E2E** | vibe-testing-demo | Copilot CLI + Playwright MCP, AST assertion guard | 7 + 7 healed |
+| **Mutation** | vibe-testing-demo | Exact mutant gate (only target case fails, on target assertion) | 1 mutant |
 
 ## Test Selection Criteria
 
@@ -28,6 +30,7 @@
 | System under load | Performance | SLA verification |
 | Infrastructure failure | Chaos | Resilience validation |
 | LLM output quality / hallucination / bias | AI Evaluation | Verify AI-generated content meets quality thresholds |
+| AI-generated or AI-healed test code | Mutation + assertion guard + human review | Prove assertions still catch defects |
 
 ## OWASP Top 10 (2021) Coverage
 

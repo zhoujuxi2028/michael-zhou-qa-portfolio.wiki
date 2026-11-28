@@ -15,6 +15,7 @@ michael-zhou-qa-portfolio/
 ├── microservice-testing-platform/  # Microservice Testing (Node.js)
 ├── performance-testing-platform/   # Performance Testing (k6 + JMeter)
 ├── ai-testing-platform/            # AI-Powered Testing Platform (Python)
+├── ai-lab/vibe-testing-demo/       # Vibe Testing: AI-generated + self-healed E2E (Playwright MCP)
 └── .github/workflows/              # 12 CI/CD workflows
 ```
 
@@ -53,6 +54,7 @@ michael-zhou-qa-portfolio/
 | sid-iam-testing-platform | 3-Domain Mock Services | FastAPI SSO, networkx graph, SQLite |
 | microservice-testing-platform | 3-Service + Redis Pub/Sub | app.js/server.js separation for testing |
 | performance-testing-platform | Cluster (多核) + Dual Engine | k6 (Go) + JMeter (Java) + Express Cluster (8 Workers) + SQLite WAL |
+| vibe-testing-demo | Intent → Agent → Guarded Tests | `generate.sh` / `heal.sh` restrict tools + Git checks; AST assertion guard; exact mutant gate; CI never calls AI |
 | ai-testing-platform | Rule Engine + LLM Evaluator | 3 rule-based engines (TestCaseGenerator / DefectPredictor v1.1 / ScriptGenerator) + DeepEval LLM evaluation |
 
 ## AI Testing Platform — DefectPredictor v1.1

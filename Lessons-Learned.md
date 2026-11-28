@@ -14,6 +14,8 @@ Real debugging experiences from this portfolio.
   - [Case Study: Issue #62 — k6 setup() 请求污染全局 metrics](#case-study-issue-62--k6-setup-请求污染全局-metrics) (ISS-011)
 - **环境与 Shell 类**
   - [Case Study: Issue #61 — Shell 变量被 Node.js 输出污染](#case-study-issue-61--shell-变量被-nodejs-输出污染) (ISS-010)
+- **AI 测试类**
+  - [Case Study: Issue #946 — AI 生成的用例“能写出来”不等于“能跑通”](#case-study-issue-946--ai-生成的用例能写出来不等于能跑通) (#946)
 - [汇总统计](#汇总统计)
   - [Common CI Failure Categories](#common-ci-failure-categories)
   - [All Issues Summary](#all-issues-summary)
@@ -32,6 +34,7 @@ Real debugging experiences from this portfolio.
 | **CI 假绿灯** | ISS-012, ISS-013 | 禁止 `\|\| true` / `continue-on-error` 掩盖失败；临时 workaround 必须有 follow-up |
 | **环境差异** | ISS-010 | `$(cmd)` 输出必须清洗，子进程环境 ≠ 父进程 |
 | **性能测试** | ISS-011 | k6 `setup()` 请求计入全局 metrics，必须用 tag 隔离 |
+| **AI 生成测试** | #946 | 生成后立即执行 + 精确变异 + 断言守卫 + 人工复核；不手改 AI 代码，规则写回提示词 |
 
 ---
 
@@ -353,6 +356,36 @@ MEM_AVAIL_MB="${MEM_AVAIL_MB:-0}"
 | **子进程环境 ≠ 父进程环境** | Jest/CI 会注入额外环境变量，测试时需考虑 |
 
 ---
+
+## AI 测试类
+
+### Case Study: Issue #946 — AI 生成的用例“能写出来”不等于“能跑通”
+
+**Context**：Copilot CLI + Playwright MCP 根据 7 个自然语言意图生成 Playwright 用例。Agent 只能操作浏览器，不能运行测试。
+
+#### 现象
+
+| 意图 | 生成的断言 | 实际 |
+|------|-----------|------|
+| VT-INT-04 | `getByRole('listitem')).toHaveText('Write tests')` | 文本含删除按钮：`Write testsDelete` |
+| VT-INT-07 | 空列表 `toBeVisible()` | 空 `<ul>` 高度为 0，判定 hidden |
+| VT-INT-03 | 未生成 | 意图缺密码，Agent 按规则拒绝读实现 |
+
+#### Root Cause
+
+- Agent 依据 accessibility 快照推断断言，看不到文本拼接和布局尺寸
+- 提示词最初要求 Agent 自行做 Git 检查，与禁用的 read / shell 权限冲突，首次生成未写文件
+
+#### Fix
+
+1. 生成后立即在 v1 执行，失败即丢弃并记录缺陷，不手改 AI 代码
+2. 把发现的规则写回 `prompts/generate.md`（含子控件元素、空容器）
+3. 精确变异门禁：mutant 上必须仅目标用例、因目标断言失败
+4. 自愈后 AST 守卫比对 v1 / v2 断言；CI 报红验证确认能拦截削弱断言
+
+#### Lesson
+
+> AI 生成测试必须配“立即执行 + 变异验证 + 断言守卫 + 人工复核”四道护栏；提示词规则来自真实失败，而非预设。
 
 ## 汇总统计
 

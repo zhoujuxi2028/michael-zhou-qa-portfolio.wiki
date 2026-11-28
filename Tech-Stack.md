@@ -7,7 +7,8 @@
 | Tool | Used In | Why Chosen | Trade-off |
 |------|---------|-----------|-----------|
 | **Cypress** | iwsva-cypress-e2e, cicd-demo | Enterprise standard, excellent DX, time-travel debug | No multi-tab, WebKit, or native events |
-| **Playwright** | playwright-demo | WebKit support, multi-tab, built-in visual comparison, free parallelism | Smaller community than Cypress |
+| **Playwright** | playwright-demo, vibe-testing-demo | WebKit support, multi-tab, built-in visual comparison, free parallelism | Smaller community than Cypress |
+| **Playwright MCP + Copilot CLI** | vibe-testing-demo | Agent drives a real browser from natural-language intents; CI runs only committed cases | Non-deterministic output; needs Copilot account to regenerate |
 | **Selenium** | selenium-demo | Industry standard, multi-language, wide browser support | Verbose API, no auto-wait |
 
 ### API Testing
