@@ -14,7 +14,7 @@
 | **Chaos** | k8s | Chaos Mesh | 13 |
 | **Visual** | playwright | Playwright screenshots | 3 |
 | **Accessibility** | playwright | axe-core | 3 |
-| **AI / Rule Engine** | ai-testing-platform | Pytest, rule engine | 72 |
+| **AI / Rule Engine** | ai-testing-platform | Pytest, rule engine | 245 |
 | **AI-generated E2E** | vibe-testing-demo | Copilot CLI + Playwright MCP, AST assertion guard | 7 + 7 healed |
 | **Mutation** | vibe-testing-demo | Exact mutant gate (only target case fails, on target assertion) | 1 mutant |
 
@@ -73,7 +73,7 @@
 
 | Scenario | Approach | Notes |
 |----------|----------|-------|
-| Rule engine correctness | Unit tests (Pytest) | 72 tests, 82% coverage, CI enforced |
+| Rule engine correctness | Unit tests (Pytest) | 245 tests (220 offline), 92.7% coverage, CI gate ≥ 85% |
 | DefectPredictor risk scoring | Factor-based unit tests | 7 weighted factors (v1.1), boundary + regression cases |
-| LLM output evaluation | DeepEval metrics | Excluded from CI (`-m "not llm"`), requires `OPENAI_API_KEY` |
+| LLM output evaluation | DeepEval metrics | 25 tests marked `llm`, excluded via `-m "not llm"`; no implicit `.env` loading, key must be set explicitly |
 | DBCS / multi-byte input | Parametrized unit tests | Validates Chinese/Japanese character handling in generators |

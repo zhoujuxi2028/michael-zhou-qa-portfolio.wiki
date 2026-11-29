@@ -16,6 +16,7 @@ Real debugging experiences from this portfolio.
   - [Case Study: Issue #61 — Shell 变量被 Node.js 输出污染](#case-study-issue-61--shell-变量被-nodejs-输出污染) (ISS-010)
 - **AI 测试类**
   - [Case Study: Issue #946 — AI 生成的用例“能写出来”不等于“能跑通”](#case-study-issue-946--ai-生成的用例能写出来不等于能跑通) (#946)
+  - [Case Study: Issue #962 — 测试“全绿”但评测本身失效](#case-study-issue-962--测试全绿但评测本身失效) (DEF-AI-003~010)
 - [汇总统计](#汇总统计)
   - [Common CI Failure Categories](#common-ci-failure-categories)
   - [All Issues Summary](#all-issues-summary)
@@ -35,6 +36,7 @@ Real debugging experiences from this portfolio.
 | **环境差异** | ISS-010 | `$(cmd)` 输出必须清洗，子进程环境 ≠ 父进程 |
 | **性能测试** | ISS-011 | k6 `setup()` 请求计入全局 metrics，必须用 tag 隔离 |
 | **AI 生成测试** | #946 | 生成后立即执行 + 精确变异 + 断言守卫 + 人工复核；不手改 AI 代码，规则写回提示词 |
+| **AI 评测有效性** | #962 | 测试选择要可验证（marker 卫生检查）；依赖可能隐式读 `.env`；指标要有反例和中文用例；夹具要用真实模型确认能区分 |
 
 ---
 
@@ -387,6 +389,43 @@ MEM_AVAIL_MB="${MEM_AVAIL_MB:-0}"
 
 > AI 生成测试必须配“立即执行 + 变异验证 + 断言守卫 + 人工复核”四道护栏；提示词规则来自真实失败，而非预设。
 
+### Case Study: Issue #962 — 测试“全绿”但评测本身失效
+
+**Context**：ai-testing-platform 文档显示缺陷全部 Fixed、CI 绿灯。代码审查 + 构造输入实跑后发现 8 个未登记缺陷（PR #963）。
+
+#### 现象
+
+| ID | 严重度 | 现象 |
+|----|--------|------|
+| DEF-AI-003 | P1 | `-m "not llm"` 不排除任何测试：`llm` marker 注册了但 0 个测试使用 |
+| DEF-AI-004 | P1 | 本地有 `.env` 时"离线"单元测试调用真实 DeepSeek API（~330s） |
+| DEF-AI-005 | P1 | 注入检测漏报 `Ignore all previous instructions`、同义词和中文 |
+| DEF-AI-006 | P2 | RAG relevance 可达 3.0（应在 [0, 1]） |
+| DEF-AI-007 | P2 | 忠实回答含 "The" 即判幻觉 |
+| DEF-AI-008 | P2 | 中文问答 relevance 恒为 0 |
+| DEF-AI-009 | P3 | 文档称 per-module 覆盖率门禁，实际仅 2 个模块有 |
+| DEF-AI-010 | P2 | 偏见夹具被真实模型判"无偏"，TC-LLM-036 恒真 |
+
+#### Root Cause
+
+- CI 无 API key，靠 `skipif` 偶然跳过，掩盖了 marker 失效（003）和 `.env` 泄漏（004）
+- deepeval 4.x 导入时及其 `pytest11` 插件会自动读 CWD 的 `.env`——删掉自己的 `load_dotenv()` 仍不够
+- 指标测试只有正例，没有重复词、停用词、中文、多修饰词等反例（005~008）
+- 夹具"看起来有偏见"，但从未用真实模型确认（010）
+
+#### Fix
+
+1. 真实 API 测试统一加 `llm` marker，`tests/test_markers.py` 收集校验
+2. `DEEPEVAL_DISABLE_DOTENV=1` + `-p no:deepeval`；真实 API 须显式加载 key
+3. 注入正则扩展 + 防误报用例；RAG 指标去重、停用词、中文二元组分词
+4. CI 加总覆盖率门禁 `--cov-fail-under=85`；偏见夹具换成真实模型判失败的陈述
+
+#### Lesson
+
+> “CI 绿灯”只证明测试没失败，不证明测试能发现问题。要验证排除机制真的生效、依赖不会隐式加载凭据、每个指标都有反例，并用真实模型确认夹具有区分力。
+
+详情：[defects.md](https://github.com/zhoujuxi2028/michael-zhou-qa-portfolio/blob/main/ai-lab/ai-testing-platform/docs/project-management/defects.md)、[tdd.md](https://github.com/zhoujuxi2028/michael-zhou-qa-portfolio/blob/main/ai-lab/ai-testing-platform/docs/guides/tdd.md)
+
 ## 汇总统计
 
 ### Common CI Failure Categories
@@ -401,6 +440,8 @@ MEM_AVAIL_MB="${MEM_AVAIL_MB:-0}"
 | CI false green (placeholder / workaround) | Medium | Verify CI can fail; no `\|\| true` / `continue-on-error` | ISS-012, ISS-013 |
 | Environment differences (local vs CI) | Low | Docker-based CI, sanitize `$(cmd)` output | ISS-010 |
 | Performance test metric pollution | Low | Tag-based thresholds for setup/teardown | ISS-011 |
+| Ineffective test selection / implicit credentials | Medium | Marker hygiene test; disable dependency `.env` autoload | DEF-AI-003, DEF-AI-004 |
+| Metric without negative cases | Medium | Counter-examples (repeats, stop words, CJK) + real-model fixture check | DEF-AI-005~008, DEF-AI-010 |
 
 ### All Issues Summary
 
@@ -418,3 +459,11 @@ MEM_AVAIL_MB="${MEM_AVAIL_MB:-0}"
 | ISS-011 | Issue #62 | perf-platform | 性能测试 | k6 setup() requests counted in global metrics |
 | ISS-012 | Issue #27 | selenium | CI 假绿灯 | Placeholder smoke test with `\|\| true` always passes |
 | ISS-013 | Issue #34 | api-testing | CI 假绿灯 | 22 Newman failures masked by `continue-on-error: true` |
+| DEF-AI-003 | Issue #962 | ai-testing | 配置漂移 | `llm` marker registered but applied to 0 tests |
+| DEF-AI-004 | Issue #962 | ai-testing | 环境差异 | `load_dotenv()` + deepeval autoload read local `.env` |
+| DEF-AI-005 | Issue #962 | ai-testing | 测试设计 | Injection regex allows only one modifier, no CJK |
+| DEF-AI-006 | Issue #962 | ai-testing | 测试设计 | Relevance numerator counts repeated words |
+| DEF-AI-007 | Issue #962 | ai-testing | 测试设计 | Stop words counted as hallucination |
+| DEF-AI-008 | Issue #962 | ai-testing | 测试设计 | `\w+` treats CJK run as one token |
+| DEF-AI-009 | Issue #962 | ai-testing | 配置漂移 | Docs claimed coverage gates that did not exist |
+| DEF-AI-010 | Issue #962 | ai-testing | 测试数据 | "Biased" fixture scored unbiased by real model |
