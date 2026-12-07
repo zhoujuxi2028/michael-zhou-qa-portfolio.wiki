@@ -1,6 +1,6 @@
 # CI/CD Pipeline
 
-All workflows live in root `.github/workflows/` (GitHub ignores subdirectory workflows). **27 workflows** as of 2026-12-06.
+All workflows live in root `.github/workflows/` (GitHub ignores subdirectory workflows). **28 workflows** as of 2026-12-07.
 
 > **Source of truth**: the workflow files and the root [`CLAUDE.md` → GitHub Actions](https://github.com/zhoujuxi2028/michael-zhou-qa-portfolio/blob/main/CLAUDE.md#github-actions) table (kept in sync by `scripts/check-workflow-doc-sync.sh` in CI). This page is a summary and may lag behind.
 
@@ -12,6 +12,7 @@ Trigger shorthand: **push/PR** = `push` + `pull_request` to `main`, path-filtere
 |----------|--------------|---------|------|
 | `ai-testing-ci.yml` | `ai-lab/ai-testing-platform/` | push/PR (+`feature/*`, `copilot/*`) +dispatch | code-quality → unit-tests → verify-by-module |
 | `llm-agent-tutorial-ci.yml` | `ai-lab/llm-agent-tutorial/` | push/PR +dispatch | code-quality → unit-tests (coverage ≥ 80%, no secrets, integration deselected) |
+| `llm-agent-integration.yml` | `ai-lab/llm-agent-tutorial/` | weekly (Mon 05:00) + dispatch, no push/PR | integration-tests (real LLM, environment `llm-integration`, main only) → notify (failure Issue, #1009) |
 | `vibe-testing-ci.yml` | `ai-lab/vibe-testing-demo/` | push/PR +dispatch | unit-tests (no AI calls) |
 | `api-testing-ci.yml` | `projects/functional/api-testing-demo/` | push/PR +dispatch | validate → api-tests |
 | `playwright-ci.yml` | `projects/functional/playwright-demo/` | push/PR +dispatch | e2e-tests (Chromium) |
@@ -57,6 +58,7 @@ Trigger shorthand: **push/PR** = `push` + `pull_request` to `main`, path-filtere
 | `security-scan.yml` | daily 03:00 |
 | `security-tests.yml` | Sunday 00:00 |
 | `codeql-analysis.yml` | Monday 04:00 |
+| `llm-agent-integration.yml` | Monday 05:00 |
 
 ## performance-ci.yml (largest pipeline)
 
