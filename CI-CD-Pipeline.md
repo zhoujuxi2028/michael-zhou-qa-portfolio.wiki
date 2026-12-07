@@ -44,7 +44,7 @@ Trigger shorthand: **push/PR** = `push` + `pull_request` to `main`, path-filtere
 | Workflow | Trigger | Purpose |
 |----------|---------|---------|
 | `repo-meta-ci.yml` | push/PR on `*.md` / `*.yml` / `*.yaml` / `*.json` / `*.sh` / `*.bats` / `.github/**` +dispatch | Docs / JSON / shell / Markdown-link lint, actionlint, hook-script bats self-tests, workflow-doc sync |
-| `commit-guard.yml` | every PR +dispatch | PR title + Conventional Commits (`copilot/*` title only), secret scan on PR diff, Husky hook syntax |
+| `commit-guard.yml` | every PR +dispatch | PR title + Conventional Commits (`copilot/*` title only; on open, a noncompliant title is auto-replaced with a compliant commit subject, #1020), secret scan on PR diff, Husky hook syntax |
 | `codeql-analysis.yml` | push/PR on `*.js` / `*.py` + weekly +dispatch | CodeQL (JS + Python) → Code Scanning |
 | `copilot-setup-steps.yml` | push / PR / dispatch | Pre-warm Node.js / Python caches for Copilot |
 | `setup-labels.yml` | dispatch only | Create / update `proj:xxx` labels |
@@ -88,3 +88,4 @@ Trigger shorthand: **push/PR** = `push` + `pull_request` to `main`, path-filtere
 - Workflow name `<Project> CI`; job id kebab-case (test job = `unit-tests`); job display name `<Project> / <Stage>`.
 - Composite action `.github/actions/setup-python-project` (Python version from `.python-version`) is used by k8s, llm-agent-tutorial, security-tests and sid-iam.
 - No `continue-on-error` / `|| true` masking failures; CI changes get a deliberate red-check run.
+- Create PRs with `bash scripts/create-pr.sh --title "<title>" ...` (same flags as `gh pr create`; title prechecked, `--fill` / `--web` rejected), not the web button — squash commit subject = PR title (PDEF-034).
